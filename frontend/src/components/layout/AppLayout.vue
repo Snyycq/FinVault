@@ -5,14 +5,18 @@
       :collapsed="collapsed"
       collapse-mode="width"
       :collapsed-width="64"
-      :width="200"
+      :width="220"
       show-trigger
       @collapse="collapsed = true"
       @expand="collapsed = false"
+      :native-scrollbar="false"
+      class="sider"
     >
       <div class="logo">
-        <span v-if="!collapsed">FinVault</span>
-        <span v-else>FV</span>
+        <div class="logo-icon">FV</div>
+        <transition name="fade">
+          <span v-if="!collapsed" class="logo-text">FinVault</span>
+        </transition>
       </div>
       <n-menu
         :collapsed="collapsed"
@@ -21,10 +25,11 @@
         :options="menuOptions"
         :value="activeKey"
         @update:value="handleMenuClick"
+        class="menu"
       />
     </n-layout-sider>
     <n-layout>
-      <n-layout-content style="padding: 24px">
+      <n-layout-content style="padding: 24px; background: #f7f8fa;">
         <router-view />
       </n-layout-content>
     </n-layout>
@@ -62,13 +67,65 @@ function handleMenuClick(key: string) {
 </script>
 
 <style scoped>
+.sider {
+  background: linear-gradient(180deg, #1a1f36 0%, #252b42 100%);
+}
+
 .logo {
-  height: 60px;
+  height: 64px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
-  font-weight: bold;
-  color: #18a058;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.logo-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #18a058, #36ad6a);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+  letter-spacing: -0.5px;
+}
+
+.logo-text {
+  font-size: 18px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 0.5px;
+}
+
+.fade-enter-active, .fade-leave-active {
+  transition: opacity 0.2s;
+}
+.fade-enter-from, .fade-leave-to {
+  opacity: 0;
+}
+
+:deep(.n-menu) {
+  --n-text-color: rgba(255,255,255,0.7);
+  --n-text-color-hover: #fff;
+  --n-text-color-active: #fff;
+  --n-item-text-color: rgba(255,255,255,0.7);
+  --n-item-text-color-hover: #fff;
+  --n-item-text-color-active: #fff;
+  --n-item-icon-color: rgba(255,255,255,0.5);
+  --n-item-icon-color-hover: #fff;
+  --n-item-icon-color-active: #fff;
+  --n-item-color-active: rgba(24,160,88,0.15);
+  --n-item-color-hover: rgba(255,255,255,0.05);
+  --n-arrow-color: rgba(255,255,255,0.4);
+  background: transparent;
+  padding: 8px;
+}
+
+:deep(.n-layout-sider-trigger) {
+  background: rgba(0,0,0,0.2);
 }
 </style>

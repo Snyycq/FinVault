@@ -4,8 +4,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from backend.config import settings
-from backend.database import init_db
-from backend.api import wealth, income, expense, dashboard, ai, settings as settings_api
+from backend.database import init_db, engine
+from backend.api import wealth, income, expense, dashboard, ai, settings as settings_api, category
+from backend.migrate_v2 import migrate_v2
 
 
 @asynccontextmanager
@@ -13,6 +14,8 @@ async def lifespan(app: FastAPI):
     # Startup
     Path("data").mkdir(exist_ok=True)
     await init_db()
+    async with engine.begin() as conn:
+        await migrate_v2(conn)
     yield
     # Shutdown
 
@@ -35,6 +38,7 @@ app.add_middleware(
 app.include_router(wealth.router, prefix="/api/wealth", tags=["wealth"])
 app.include_router(income.router, prefix="/api/income", tags=["income"])
 app.include_router(expense.router, prefix="/api/expense", tags=["expense"])
+app.include_router(category.router, prefix="/api/categories", tags=["categories"])
 app.include_router(dashboard.router, prefix="/api/dashboard", tags=["dashboard"])
 app.include_router(ai.router, prefix="/api/ai", tags=["ai"])
 app.include_router(settings_api.router, prefix="/api/settings", tags=["settings"])

@@ -4,6 +4,7 @@ from typing import List, Optional
 
 class ExpenseItemBase(BaseModel):
     category: str
+    expense_type: str = "necessary"  # necessary or wants
     name: str
     amount: float
 

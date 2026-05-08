@@ -5,6 +5,8 @@ import axios from 'axios'
 interface SummaryCards {
   total_wealth: number
   monthly_income: number
+  monthly_necessary_expense: number
+  monthly_wants_expense: number
   monthly_expense: number
   savings_rate: number
 }

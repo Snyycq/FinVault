@@ -5,6 +5,7 @@ import axios from 'axios'
 interface ExpenseItem {
   id?: number
   category: string
+  expense_type: 'necessary' | 'wants'
   name: string
   amount: number
   year_month?: string

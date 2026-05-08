@@ -5,11 +5,19 @@ from typing import List
 from backend.models.wealth import WealthSnapshot, AssetItem
 from backend.models.income import MonthlyIncome
 from backend.models.expense import MonthlyExpense
+from backend.models.category import Category
 from backend.schemas.dashboard import DashboardResponse, SummaryCards
 from backend.schemas.wealth import WealthTrendPoint, AssetCategorySummary
 from backend.schemas.income import IncomeCategorySummary
 from backend.schemas.expense import ExpenseCategorySummary
-from backend.utils import ASSET_CATEGORIES, INCOME_CATEGORIES, EXPENSE_CATEGORIES
+from backend.utils import ASSET_CATEGORIES
+
+
+async def get_category_label(db: AsyncSession, code: str, category_type: str) -> str:
+    result = await db.execute(
+        select(Category.name).where(Category.code == code, Category.type == category_type)
+    )
+    return result.scalar_one_or_none() or code
 
 
 async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
@@ -28,11 +36,23 @@ async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
     )
     monthly_income = income_result.scalar() or 0
 
-    # Current month expense
-    expense_result = await db.execute(
-        select(func.coalesce(func.sum(MonthlyExpense.amount), 0)).where(MonthlyExpense.year_month == current_month)
+    # Current month necessary expense
+    necessary_expense_result = await db.execute(
+        select(func.coalesce(func.sum(MonthlyExpense.amount), 0))
+        .where(MonthlyExpense.year_month == current_month)
+        .where(MonthlyExpense.expense_type == "necessary")
     )
-    monthly_expense = expense_result.scalar() or 0
+    monthly_necessary_expense = necessary_expense_result.scalar() or 0
+
+    # Current month wants expense
+    wants_expense_result = await db.execute(
+        select(func.coalesce(func.sum(MonthlyExpense.amount), 0))
+        .where(MonthlyExpense.year_month == current_month)
+        .where(MonthlyExpense.expense_type == "wants")
+    )
+    monthly_wants_expense = wants_expense_result.scalar() or 0
+
+    monthly_expense = monthly_necessary_expense + monthly_wants_expense
 
     # Savings rate
     savings_rate = ((monthly_income - monthly_expense) / monthly_income * 100) if monthly_income > 0 else 0
@@ -83,9 +103,10 @@ async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
 
     income_composition = []
     for cat, total in income_category_totals.items():
+        label = await get_category_label(db, cat, "income")
         income_composition.append(IncomeCategorySummary(
             category=cat,
-            label=INCOME_CATEGORIES.get(cat, cat),
+            label=label,
             total=total,
             percentage=round(total / monthly_income * 100, 1) if monthly_income > 0 else 0,
         ))
@@ -103,9 +124,10 @@ async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
 
     expense_composition = []
     for cat, total in expense_category_totals.items():
+        label = await get_category_label(db, cat, "expense")
         expense_composition.append(ExpenseCategorySummary(
             category=cat,
-            label=EXPENSE_CATEGORIES.get(cat, cat),
+            label=label,
             total=total,
             percentage=round(total / monthly_expense * 100, 1) if monthly_expense > 0 else 0,
         ))
@@ -114,6 +136,8 @@ async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
         summary=SummaryCards(
             total_wealth=total_wealth,
             monthly_income=monthly_income,
+            monthly_necessary_expense=monthly_necessary_expense,
+            monthly_wants_expense=monthly_wants_expense,
             monthly_expense=monthly_expense,
             savings_rate=round(savings_rate, 1),
         ),

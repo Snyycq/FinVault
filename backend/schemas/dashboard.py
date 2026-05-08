@@ -8,6 +8,8 @@ from backend.schemas.expense import ExpenseCategorySummary
 class SummaryCards(BaseModel):
     total_wealth: float
     monthly_income: float
+    monthly_necessary_expense: float
+    monthly_wants_expense: float
     monthly_expense: float
     savings_rate: float
 
