@@ -9,7 +9,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watchEffect } from 'vue'
 import { darkTheme, type GlobalThemeOverrides } from 'naive-ui'
 import { useThemeStore } from '@/stores/theme'
 
@@ -23,7 +23,17 @@ const themeOverrides: GlobalThemeOverrides = {
     primaryColorHover: '#36ad6a',
     borderRadius: '8px',
   },
+  Card: {
+    color: themeStore.isDark ? '#2a2a2a' : undefined,
+  },
+  Tag: {
+    color: themeStore.isDark ? '#2a2a2a' : undefined,
+  },
 }
+
+watchEffect(() => {
+  document.body.style.backgroundColor = themeStore.isDark ? '#1e1e1e' : '#f5f5f5'
+})
 </script>
 
 <style>

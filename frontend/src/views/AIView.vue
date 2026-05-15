@@ -12,12 +12,12 @@
         </n-button>
       </div>
 
-      <div class="chat-container" ref="chatContainer">
+      <div class="chat-container" :class="{ 'dark-mode': themeStore.isDark }" ref="chatContainer">
         <div v-for="(msg, index) in messages" :key="index" :class="['message', msg.role]">
-          <div class="message-content">{{ msg.content }}</div>
+          <div class="message-content" :style="themeStore.isDark ? (msg.role === 'user' ? { background: '#18a058', borderColor: '#18a058', color: '#000' } : { background: '#4a4a4a', borderColor: '#4a4a4a', color: '#fff' }) : {}">{{ msg.content }}</div>
         </div>
         <div v-if="loading" class="message assistant">
-          <div class="message-content typing">思考中...</div>
+          <div class="message-content typing" :style="themeStore.isDark ? { color: 'rgba(255,255,255,0.8)' } : {}">思考中...</div>
         </div>
       </div>
 
@@ -40,6 +40,9 @@
 <script setup lang="ts">
 import { ref, onMounted, nextTick } from 'vue'
 import axios from 'axios'
+import { useThemeStore } from '@/stores/theme'
+
+const themeStore = useThemeStore()
 
 interface Message {
   role: 'user' | 'assistant'
@@ -159,5 +162,20 @@ onMounted(() => {
 }
 .input-area textarea {
   flex: 1;
+}
+
+/* 暗色主题适配 */
+.chat-container.dark-mode {
+  background: #252525;
+}
+
+.message-content.dark-mode {
+  background: #18a058;
+  border-color: #18a058;
+  color: white;
+}
+
+.message-content.typing.dark-mode {
+  color: rgba(255,255,255,0.8);
 }
 </style>

@@ -29,7 +29,7 @@
       />
     </n-layout-sider>
     <n-layout>
-      <n-layout-content style="padding: 24px; background: #f7f8fa;">
+      <n-layout-content class="content-area" :class="{ 'dark-mode': themeStore.isDark }">
         <router-view />
       </n-layout-content>
     </n-layout>
@@ -41,10 +41,12 @@ import { ref, computed, h } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { NIcon } from 'naive-ui'
 import type { MenuOption } from 'naive-ui'
+import { useThemeStore } from '@/stores/theme'
 
 const router = useRouter()
 const route = useRoute()
 const collapsed = ref(false)
+const themeStore = useThemeStore()
 
 const activeKey = computed(() => route.name as string)
 
@@ -127,5 +129,15 @@ function handleMenuClick(key: string) {
 
 :deep(.n-layout-sider-trigger) {
   background: rgba(0,0,0,0.2);
+}
+
+.content-area {
+  padding: 24px;
+  background: #f7f8fa;
+  transition: background-color 0.3s;
+}
+
+.content-area.dark-mode {
+  background: #1e1e1e;
 }
 </style>

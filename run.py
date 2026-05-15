@@ -19,7 +19,7 @@ def main():
     cmd = [
         sys.executable, "-m", "uvicorn",
         "backend.main:app",
-        "--host", "127.0.0.1",
+        "--host", "0.0.0.0",
         "--port", str(port),
     ]
     if dev_mode:

@@ -188,5 +188,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   margin-bottom: 8px;
+  gap: 8px;
 }
 </style>

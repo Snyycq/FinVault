@@ -190,6 +190,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   margin-bottom: 12px;
+  gap: 8px;
 }
 
 .category-item {
@@ -207,5 +208,10 @@ onMounted(async () => {
 .add-category-form {
   display: flex;
   align-items: center;
+}
+
+/* 暗色主题适配 */
+:global(.dark) .category-item {
+  border-bottom-color: #3a3a3a;
 }
 </style>

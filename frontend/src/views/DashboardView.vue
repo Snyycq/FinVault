@@ -2,17 +2,17 @@
   <div class="dashboard">
     <n-spin :show="dashboardStore.loading">
       <!-- 切换按钮 -->
-      <div class="switch-bar">
+      <div class="switch-bar" :class="{ 'dark-mode': themeStore.isDark }">
         <div
           class="switch-btn"
-          :class="{ active: activeTab === 'wealth' }"
+          :class="{ active: activeTab === 'wealth', 'dark-mode': themeStore.isDark }"
           @click="switchTab('wealth')"
         >
           总资产
         </div>
         <div
           class="switch-btn"
-          :class="{ active: activeTab === 'expense' }"
+          :class="{ active: activeTab === 'expense', 'dark-mode': themeStore.isDark }"
           @click="switchTab('expense')"
         >
           总支出
@@ -20,11 +20,11 @@
       </div>
 
       <!-- 饼图 -->
-      <div class="chart-container">
+      <div class="chart-container" :class="{ 'dark-mode': themeStore.isDark }">
         <div ref="chartRef" style="height: 400px"></div>
 
         <!-- 编辑按钮 -->
-        <div class="edit-btn" @click="showEditor = true">
+        <div class="edit-btn" :class="{ 'dark-mode': themeStore.isDark }" @click="showEditor = true">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
             <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
@@ -35,10 +35,10 @@
 
     <!-- 编辑弹窗 -->
     <n-modal v-model:show="showEditor" :mask-closable="true" transform-origin="center">
-      <div class="editor-modal">
-        <div class="editor-header">
+      <div class="editor-modal" :class="{ 'dark-mode': themeStore.isDark }">
+        <div class="editor-header" :class="{ 'dark-mode': themeStore.isDark }">
           <h3>{{ activeTab === 'wealth' ? '编辑资产' : '编辑支出' }}</h3>
-          <div class="close-btn" @click="showEditor = false">
+          <div class="close-btn" :class="{ 'dark-mode': themeStore.isDark }" @click="showEditor = false">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
@@ -58,14 +58,14 @@
               />
               <n-input v-model:value="item.name" placeholder="名称" style="flex: 1; margin: 0 12px" />
               <n-input-number v-model:value="item.amount" :step="1000" style="width: 140px" />
-              <div class="delete-btn" @click="removeWealthItem(index)">
+              <div class="delete-btn" :class="{ 'dark-mode': themeStore.isDark }" @click="removeWealthItem(index)">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
                   <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
               </div>
             </div>
-            <div class="add-btn" @click="addWealthItem">
+            <div class="add-btn" :class="{ 'dark-mode': themeStore.isDark }" @click="addWealthItem">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -76,17 +76,17 @@
 
           <!-- 支出编辑 -->
           <template v-else>
-            <div class="expense-tabs">
+            <div class="expense-tabs" :class="{ 'dark-mode': themeStore.isDark }">
               <div
                 class="expense-tab"
-                :class="{ active: expenseTab === 'necessary' }"
+                :class="{ active: expenseTab === 'necessary', 'dark-mode': themeStore.isDark }"
                 @click="expenseTab = 'necessary'"
               >
                 必要支出
               </div>
               <div
                 class="expense-tab"
-                :class="{ active: expenseTab === 'wants' }"
+                :class="{ active: expenseTab === 'wants', 'dark-mode': themeStore.isDark }"
                 @click="expenseTab = 'wants'"
               >
                 想要支出
@@ -102,14 +102,14 @@
               />
               <n-input v-model:value="item.name" placeholder="名称" style="flex: 1; margin: 0 12px" />
               <n-input-number v-model:value="item.amount" :step="100" style="width: 140px" />
-              <div class="delete-btn" @click="removeExpenseItem(index)">
+              <div class="delete-btn" :class="{ 'dark-mode': themeStore.isDark }" @click="removeExpenseItem(index)">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <line x1="18" y1="6" x2="6" y2="18"></line>
                   <line x1="6" y1="6" x2="18" y2="18"></line>
                 </svg>
               </div>
             </div>
-            <div class="add-btn" @click="addExpenseItem">
+            <div class="add-btn" :class="{ 'dark-mode': themeStore.isDark }" @click="addExpenseItem">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
@@ -119,8 +119,8 @@
           </template>
         </div>
 
-        <div class="editor-footer">
-          <div class="total">合计: ¥{{ formatNumber(currentTotal) }}</div>
+        <div class="editor-footer" :class="{ 'dark-mode': themeStore.isDark }">
+          <div class="total" :class="{ 'dark-mode': themeStore.isDark }">合计: ¥{{ formatNumber(currentTotal) }}</div>
           <div class="footer-actions">
             <n-button @click="showEditor = false">取消</n-button>
             <n-button type="primary" @click="handleSave" :loading="saving">保存</n-button>
@@ -136,10 +136,12 @@ import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import * as echarts from 'echarts'
 import { useMessage } from 'naive-ui'
 import { useDashboardStore } from '@/stores/dashboard'
+import { useThemeStore } from '@/stores/theme'
 import { ASSET_CATEGORIES } from '@/utils/constants'
 import axios from 'axios'
 
 const dashboardStore = useDashboardStore()
+const themeStore = useThemeStore()
 const message = useMessage()
 
 const chartRef = ref<HTMLElement>()
@@ -206,6 +208,10 @@ function updateChart() {
   if (!chart || !dashboardStore.data) return
 
   const data = dashboardStore.data
+  const isDark = themeStore.isDark
+  const textColor = isDark ? '#e0e0e0' : '#333'
+  const secondaryTextColor = isDark ? '#a0a0a0' : '#999'
+  const borderColor = isDark ? '#2a2a2a' : '#fff'
 
   if (activeTab.value === 'wealth') {
     chart.setOption({
@@ -218,16 +224,16 @@ function updateChart() {
           name: item.label,
           value: item.total,
         })),
-        label: { formatter: '{b}\n¥{c}', fontSize: 13 },
+        label: { formatter: '{b}\n¥{c}', fontSize: 13, color: textColor },
         emphasis: { itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.3)' } },
-        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+        itemStyle: { borderRadius: 6, borderColor: borderColor, borderWidth: 2 },
       }],
       graphic: [{
         type: 'text', left: 'center', top: '45%',
-        style: { text: '总资产', textAlign: 'center', fill: '#999', fontSize: 14 }
+        style: { text: '总资产', textAlign: 'center', fill: secondaryTextColor, fontSize: 14 }
       }, {
         type: 'text', left: 'center', top: '52%',
-        style: { text: `¥${formatNumber(data.summary.total_wealth)}`, textAlign: 'center', fill: '#333', fontSize: 22, fontWeight: 'bold' }
+        style: { text: `¥${formatNumber(data.summary.total_wealth)}`, textAlign: 'center', fill: textColor, fontSize: 22, fontWeight: 'bold' }
       }],
     }, true)
   } else {
@@ -244,16 +250,16 @@ function updateChart() {
           { name: '必要支出', value: necessary },
           { name: '想要支出', value: wants },
         ].filter(item => item.value > 0),
-        label: { formatter: '{b}\n¥{c}', fontSize: 13 },
+        label: { formatter: '{b}\n¥{c}', fontSize: 13, color: textColor },
         emphasis: { itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.3)' } },
-        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
+        itemStyle: { borderRadius: 6, borderColor: borderColor, borderWidth: 2 },
       }],
       graphic: [{
         type: 'text', left: 'center', top: '45%',
-        style: { text: '总支出', textAlign: 'center', fill: '#999', fontSize: 14 }
+        style: { text: '总支出', textAlign: 'center', fill: secondaryTextColor, fontSize: 14 }
       }, {
         type: 'text', left: 'center', top: '52%',
-        style: { text: `¥${formatNumber(data.summary.monthly_expense)}`, textAlign: 'center', fill: '#333', fontSize: 22, fontWeight: 'bold' }
+        style: { text: `¥${formatNumber(data.summary.monthly_expense)}`, textAlign: 'center', fill: textColor, fontSize: 22, fontWeight: 'bold' }
       }],
     }, true)
   }
@@ -587,5 +593,100 @@ watch(() => dashboardStore.data, () => {
 .footer-actions {
   display: flex;
   gap: 12px;
+}
+
+/* 暗色主题适配 */
+.switch-bar.dark-mode {
+  background: #2a2a2a;
+}
+
+.switch-btn.dark-mode {
+  color: #a0a0a0;
+}
+
+.switch-btn.dark-mode:hover {
+  color: #e0e0e0;
+}
+
+.switch-btn.active.dark-mode {
+  background: #3a3a3a;
+  color: #e0e0e0;
+}
+
+.chart-container.dark-mode {
+  background: #2a2a2a;
+}
+
+.edit-btn.dark-mode {
+  background: #3a3a3a;
+  color: #a0a0a0;
+}
+
+.edit-btn.dark-mode:hover {
+  background: #4a4a4a;
+  color: #e0e0e0;
+}
+
+.editor-modal.dark-mode {
+  background: #2a2a2a;
+}
+
+.editor-header.dark-mode {
+  border-bottom-color: #3a3a3a;
+}
+
+.editor-header.dark-mode h3 {
+  color: #e0e0e0;
+}
+
+.close-btn.dark-mode {
+  background: #3a3a3a;
+  color: #a0a0a0;
+}
+
+.close-btn.dark-mode:hover {
+  background: #4a4a4a;
+  color: #e0e0e0;
+}
+
+.delete-btn.dark-mode {
+  color: #666;
+}
+
+.delete-btn.dark-mode:hover {
+  background: rgba(235, 51, 73, 0.15);
+  color: #eb3349;
+}
+
+.add-btn.dark-mode {
+  border-color: #4a4a4a;
+  color: #a0a0a0;
+}
+
+.add-btn.dark-mode:hover {
+  border-color: #667eea;
+  color: #667eea;
+}
+
+.expense-tabs.dark-mode {
+  background: #2a2a2a;
+}
+
+.expense-tab.dark-mode {
+  color: #a0a0a0;
+}
+
+.expense-tab.active.dark-mode {
+  background: #3a3a3a;
+  color: #e0e0e0;
+}
+
+.editor-footer.dark-mode {
+  border-top-color: #3a3a3a;
+  background: #252525;
+}
+
+.total.dark-mode {
+  color: #e0e0e0;
 }
 </style>

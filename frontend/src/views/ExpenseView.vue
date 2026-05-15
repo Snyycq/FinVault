@@ -242,6 +242,7 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   margin-bottom: 12px;
+  gap: 8px;
 }
 
 .tab-total {
@@ -267,5 +268,15 @@ onMounted(async () => {
 .add-category-form {
   display: flex;
   align-items: center;
+}
+
+/* 暗色主题适配 */
+:global(.dark) .tab-total {
+  border-top-color: #3a3a3a;
+  color: #a0a0a0;
+}
+
+:global(.dark) .category-item {
+  border-bottom-color: #3a3a3a;
 }
 </style>
