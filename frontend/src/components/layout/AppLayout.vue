@@ -111,18 +111,18 @@ function handleMenuClick(key: string) {
 }
 
 :deep(.n-menu) {
-  --n-text-color: rgba(255,255,255,0.7);
-  --n-text-color-hover: #fff;
-  --n-text-color-active: #fff;
-  --n-item-text-color: rgba(255,255,255,0.7);
-  --n-item-text-color-hover: #fff;
-  --n-item-text-color-active: #fff;
-  --n-item-icon-color: rgba(255,255,255,0.5);
-  --n-item-icon-color-hover: #fff;
-  --n-item-icon-color-active: #fff;
-  --n-item-color-active: rgba(24,160,88,0.15);
-  --n-item-color-hover: rgba(255,255,255,0.05);
-  --n-arrow-color: rgba(255,255,255,0.4);
+  --n-text-color: rgba(255,255,255,0.85) !important;
+  --n-text-color-hover: #18a058 !important;
+  --n-text-color-active: #18a058 !important;
+  --n-item-text-color: rgba(255,255,255,0.85) !important;
+  --n-item-text-color-hover: #18a058 !important;
+  --n-item-text-color-active: #18a058 !important;
+  --n-item-icon-color: rgba(255,255,255,0.6) !important;
+  --n-item-icon-color-hover: #18a058 !important;
+  --n-item-icon-color-active: #18a058 !important;
+  --n-item-color-active: rgba(24,160,88,0.15) !important;
+  --n-item-color-hover: rgba(255,255,255,0.05) !important;
+  --n-arrow-color: rgba(255,255,255,0.5) !important;
   background: transparent;
   padding: 8px;
 }
