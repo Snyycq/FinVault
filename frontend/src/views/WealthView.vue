@@ -2,7 +2,7 @@
   <div class="wealth-view">
     <div class="header">
       <h2>资产管理</h2>
-      <n-button type="primary" @click="showForm = true">新建快照</n-button>
+      <n-button type="primary" @click="openCreateForm">新建快照</n-button>
     </div>
 
     <n-spin :show="wealthStore.loading">
@@ -16,6 +16,9 @@
           </span>
         </template>
         <template #header-extra>
+          <n-button size="small" type="primary" text @click="openEditForm(snapshot)" style="margin-right: 8px">
+            编辑
+          </n-button>
           <n-popconfirm @positive-click="handleDelete(snapshot.id)">
             <template #trigger>
               <n-button size="small" type="error" text>删除</n-button>
@@ -32,10 +35,10 @@
       </n-card>
     </n-spin>
 
-    <n-modal v-model:show="showForm" title="新建财富快照" preset="card" style="max-width: 600px">
+    <n-modal v-model:show="showForm" :title="isEditing ? '编辑财富快照' : '新建财富快照'" preset="card" style="max-width: 600px">
       <n-form ref="formRef" :model="formData" :rules="rules">
         <n-form-item label="日期" path="snapshot_date">
-          <n-date-picker v-model:value="formData.snapshot_date" type="date" style="width: 100%" />
+          <n-date-picker v-model:value="formData.snapshot_date" type="date" style="width: 100%" :disabled="isEditing" />
         </n-form-item>
 
         <n-form-item label="备注">
@@ -86,6 +89,8 @@ const wealthStore = useWealthStore()
 const message = useMessage()
 const showForm = ref(false)
 const submitting = ref(false)
+const isEditing = ref(false)
+const editingId = ref<number | null>(null)
 
 const assetCategoryOptions = Object.entries(ASSET_CATEGORIES).map(([value, label]) => ({
   label,
@@ -128,6 +133,33 @@ function removeAsset(index: number) {
   formData.value.asset_items.splice(index, 1)
 }
 
+function openCreateForm() {
+  isEditing.value = false
+  editingId.value = null
+  formData.value = {
+    snapshot_date: Date.now(),
+    notes: '',
+    asset_items: [{ category: 'deposit', name: '', amount: 0 }],
+  }
+  showForm.value = true
+}
+
+function openEditForm(snapshot: any) {
+  isEditing.value = true
+  editingId.value = snapshot.id
+  const date = new Date(snapshot.snapshot_date)
+  formData.value = {
+    snapshot_date: date.getTime(),
+    notes: snapshot.notes || '',
+    asset_items: snapshot.asset_items.map((item: any) => ({
+      category: item.category,
+      name: item.name,
+      amount: item.amount,
+    })),
+  }
+  showForm.value = true
+}
+
 async function handleSubmit() {
   if (formData.value.asset_items.length === 0) {
     message.warning('请至少添加一项资产')
@@ -139,21 +171,24 @@ async function handleSubmit() {
     const date = new Date(formData.value.snapshot_date)
     const dateStr = date.toISOString().split('T')[0]
 
-    await wealthStore.create({
-      snapshot_date: dateStr,
-      notes: formData.value.notes || undefined,
-      asset_items: formData.value.asset_items,
-    })
-
-    message.success('保存成功')
-    showForm.value = false
-    formData.value = {
-      snapshot_date: Date.now(),
-      notes: '',
-      asset_items: [{ category: 'deposit', name: '', amount: 0 }],
+    if (isEditing.value && editingId.value) {
+      await wealthStore.update(editingId.value, {
+        notes: formData.value.notes || undefined,
+        asset_items: formData.value.asset_items,
+      })
+      message.success('更新成功')
+    } else {
+      await wealthStore.create({
+        snapshot_date: dateStr,
+        notes: formData.value.notes || undefined,
+        asset_items: formData.value.asset_items,
+      })
+      message.success('创建成功')
     }
+
+    showForm.value = false
   } catch (e: any) {
-    message.error('保存失败: ' + (e.message || '未知错误'))
+    message.error('操作失败: ' + (e.message || '未知错误'))
   } finally {
     submitting.value = false
   }

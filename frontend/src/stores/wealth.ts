@@ -41,5 +41,14 @@ export const useWealthStore = defineStore('wealth', () => {
     snapshots.value = snapshots.value.filter(s => s.id !== id)
   }
 
-  return { snapshots, loading, fetch, create, remove }
+  async function update(id: number, data: { notes?: string; asset_items: AssetItem[] }) {
+    const res = await axios.put(`/api/wealth/${id}`, data)
+    const index = snapshots.value.findIndex(s => s.id === id)
+    if (index !== -1) {
+      snapshots.value[index] = res.data
+    }
+    return res.data
+  }
+
+  return { snapshots, loading, fetch, create, remove, update }
 })
