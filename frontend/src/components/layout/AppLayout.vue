@@ -57,7 +57,6 @@ function renderIcon(icon: string) {
 const menuOptions: MenuOption[] = [
   { label: '仪表盘', key: 'dashboard', icon: renderIcon('📊') },
   { label: '资产管理', key: 'wealth', icon: renderIcon('💰') },
-  { label: '收入配置', key: 'income', icon: renderIcon('📈') },
   { label: '支出配置', key: 'expense', icon: renderIcon('📉') },
   { label: 'AI 助手', key: 'ai', icon: renderIcon('🤖') },
   { label: '设置', key: 'settings', icon: renderIcon('⚙️') },

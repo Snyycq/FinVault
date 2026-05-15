@@ -9,7 +9,6 @@ const router = createRouter({
       children: [
         { path: '', name: 'dashboard', component: () => import('@/views/DashboardView.vue') },
         { path: 'wealth', name: 'wealth', component: () => import('@/views/WealthView.vue') },
-        { path: 'income', name: 'income', component: () => import('@/views/IncomeView.vue') },
         { path: 'expense', name: 'expense', component: () => import('@/views/ExpenseView.vue') },
         { path: 'ai', name: 'ai', component: () => import('@/views/AIView.vue') },
         { path: 'settings', name: 'settings', component: () => import('@/views/SettingsView.vue') },
