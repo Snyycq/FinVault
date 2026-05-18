@@ -13,17 +13,20 @@ from backend.schemas.expense import ExpenseCategorySummary
 from backend.utils import ASSET_CATEGORIES
 
 
-async def get_category_label(db: AsyncSession, code: str, category_type: str) -> str:
+async def get_category_label(db: AsyncSession, code: str, category_type: str, user_id: int) -> str:
     result = await db.execute(
-        select(Category.name).where(Category.code == code, Category.type == category_type)
+        select(Category.name).where(Category.code == code, Category.type == category_type, Category.user_id == user_id)
     )
-    return result.scalar_one_or_none() or code
+    return result.scalar_one_or_none() or ASSET_CATEGORIES.get(code, code)
 
 
-async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
+async def get_dashboard_data(db: AsyncSession, user_id: int) -> DashboardResponse:
     # Latest wealth snapshot
     latest_snapshot_result = await db.execute(
-        select(WealthSnapshot).order_by(WealthSnapshot.snapshot_date.desc()).limit(1)
+        select(WealthSnapshot)
+        .where(WealthSnapshot.user_id == user_id)
+        .order_by(WealthSnapshot.snapshot_date.desc())
+        .limit(1)
     )
     latest_snapshot = latest_snapshot_result.scalar_one_or_none()
 
@@ -32,14 +35,15 @@ async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
     # Current month income
     current_month = date.today().strftime("%Y-%m")
     income_result = await db.execute(
-        select(func.coalesce(func.sum(MonthlyIncome.amount), 0)).where(MonthlyIncome.year_month == current_month)
+        select(func.coalesce(func.sum(MonthlyIncome.amount), 0))
+        .where(MonthlyIncome.year_month == current_month, MonthlyIncome.user_id == user_id)
     )
     monthly_income = income_result.scalar() or 0
 
     # Current month necessary expense
     necessary_expense_result = await db.execute(
         select(func.coalesce(func.sum(MonthlyExpense.amount), 0))
-        .where(MonthlyExpense.year_month == current_month)
+        .where(MonthlyExpense.year_month == current_month, MonthlyExpense.user_id == user_id)
         .where(MonthlyExpense.expense_type == "necessary")
     )
     monthly_necessary_expense = necessary_expense_result.scalar() or 0
@@ -47,7 +51,7 @@ async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
     # Current month wants expense
     wants_expense_result = await db.execute(
         select(func.coalesce(func.sum(MonthlyExpense.amount), 0))
-        .where(MonthlyExpense.year_month == current_month)
+        .where(MonthlyExpense.year_month == current_month, MonthlyExpense.user_id == user_id)
         .where(MonthlyExpense.expense_type == "wants")
     )
     monthly_wants_expense = wants_expense_result.scalar() or 0
@@ -82,7 +86,9 @@ async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
 
     # Wealth trend
     trend_result = await db.execute(
-        select(WealthSnapshot).order_by(WealthSnapshot.snapshot_date.asc())
+        select(WealthSnapshot)
+        .where(WealthSnapshot.user_id == user_id)
+        .order_by(WealthSnapshot.snapshot_date.asc())
     )
     snapshots = list(trend_result.scalars().all())
     wealth_trend = [
@@ -92,7 +98,8 @@ async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
 
     # Income composition
     income_items_result = await db.execute(
-        select(MonthlyIncome).where(MonthlyIncome.year_month == current_month)
+        select(MonthlyIncome)
+        .where(MonthlyIncome.year_month == current_month, MonthlyIncome.user_id == user_id)
     )
     income_items = list(income_items_result.scalars().all())
 
@@ -103,7 +110,7 @@ async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
 
     income_composition = []
     for cat, total in income_category_totals.items():
-        label = await get_category_label(db, cat, "income")
+        label = await get_category_label(db, cat, "income", user_id)
         income_composition.append(IncomeCategorySummary(
             category=cat,
             label=label,
@@ -113,7 +120,8 @@ async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
 
     # Expense composition
     expense_items_result = await db.execute(
-        select(MonthlyExpense).where(MonthlyExpense.year_month == current_month)
+        select(MonthlyExpense)
+        .where(MonthlyExpense.year_month == current_month, MonthlyExpense.user_id == user_id)
     )
     expense_items = list(expense_items_result.scalars().all())
 
@@ -124,7 +132,7 @@ async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
 
     expense_composition = []
     for cat, total in expense_category_totals.items():
-        label = await get_category_label(db, cat, "expense")
+        label = await get_category_label(db, cat, "expense", user_id)
         expense_composition.append(ExpenseCategorySummary(
             category=cat,
             label=label,
@@ -145,4 +153,5 @@ async def get_dashboard_data(db: AsyncSession) -> DashboardResponse:
         wealth_trend=wealth_trend,
         income_composition=income_composition,
         expense_composition=expense_composition,
+        last_update_time=latest_snapshot.updated_at if latest_snapshot else None,
     )

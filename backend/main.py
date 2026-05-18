@@ -5,8 +5,9 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 from backend.config import settings
 from backend.database import init_db, engine
-from backend.api import wealth, income, expense, dashboard, ai, settings as settings_api, category
+from backend.api import auth, wealth, income, expense, dashboard, ai, settings as settings_api, category
 from backend.migrate_v2 import migrate_v2
+from backend.migrate_v3 import migrate_v3
 
 
 @asynccontextmanager
@@ -16,6 +17,7 @@ async def lifespan(app: FastAPI):
     await init_db()
     async with engine.begin() as conn:
         await migrate_v2(conn)
+        await migrate_v3(conn)
     yield
     # Shutdown
 
@@ -40,6 +42,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(wealth.router, prefix="/api/wealth", tags=["wealth"])
 app.include_router(income.router, prefix="/api/income", tags=["income"])
 app.include_router(expense.router, prefix="/api/expense", tags=["expense"])

@@ -57,15 +57,14 @@
     <!-- 分类管理弹窗 -->
     <n-modal v-model:show="showCategoryManager" title="管理支出分类" preset="card" style="max-width: 500px">
       <div v-for="cat in categoryStore.expenseCategories" :key="cat.id" class="category-item">
-        <span>{{ cat.name }} ({{ cat.code }})</span>
+        <span>{{ cat.name }}</span>
         <n-button size="small" type="error" text @click="handleDeleteCategory(cat.id)">删除</n-button>
       </div>
 
       <n-divider />
 
       <div class="add-category-form">
-        <n-input v-model:value="newCategory.code" placeholder="英文代码 (如: food)" style="width: 150px; margin-right: 8px" />
-        <n-input v-model:value="newCategory.name" placeholder="中文名称 (如: 餐饮)" style="width: 150px; margin-right: 8px" />
+        <n-input v-model:value="newCategoryName" placeholder="输入分类名称（如: 餐饮）" style="flex: 1; margin-right: 8px" />
         <n-button type="primary" @click="handleAddCategory" :loading="addingCategory">添加</n-button>
       </div>
     </n-modal>
@@ -99,10 +98,7 @@ interface ExpenseItem {
 const necessaryItems = ref<ExpenseItem[]>([])
 const wantsItems = ref<ExpenseItem[]>([])
 
-const newCategory = ref({
-  code: '',
-  name: '',
-})
+const newCategoryName = ref('')
 
 const categoryOptions = computed(() =>
   categoryStore.expenseCategories.map(cat => ({
@@ -182,20 +178,27 @@ async function handleSave() {
   }
 }
 
+function generateCategoryCode(name: string): string {
+  const timestamp = Date.now().toString(36)
+  const random = Math.random().toString(36).substring(2, 6)
+  return `${name.substring(0, 10)}_${timestamp}${random}`
+}
+
 async function handleAddCategory() {
-  if (!newCategory.value.code || !newCategory.value.name) {
-    message.warning('请填写完整的分类信息')
+  if (!newCategoryName.value.trim()) {
+    message.warning('请输入分类名称')
     return
   }
 
   addingCategory.value = true
   try {
+    const code = generateCategoryCode(newCategoryName.value.trim())
     await categoryStore.create({
-      code: newCategory.value.code,
-      name: newCategory.value.name,
+      code: code,
+      name: newCategoryName.value.trim(),
       type: 'expense',
     })
-    newCategory.value = { code: '', name: '' }
+    newCategoryName.value = ''
     message.success('添加成功')
   } catch (e: any) {
     message.error('添加失败: ' + (e.response?.data?.detail || '未知错误'))

@@ -43,6 +43,7 @@ interface DashboardData {
   wealth_trend: WealthTrendPoint[]
   income_composition: IncomeCategory[]
   expense_composition: ExpenseCategory[]
+  last_update_time: string | null
 }
 
 export const useDashboardStore = defineStore('dashboard', () => {

@@ -7,12 +7,15 @@ from backend.models.expense import MonthlyExpense
 from backend.utils import ASSET_CATEGORIES, INCOME_CATEGORIES, EXPENSE_CATEGORIES
 
 
-async def build_financial_context(db: AsyncSession) -> str:
+async def build_financial_context(db: AsyncSession, user_id: int) -> str:
     lines = ["=== 用户财务数据 ===\n"]
 
     # 1. Latest wealth snapshot
     snapshot_result = await db.execute(
-        select(WealthSnapshot).order_by(WealthSnapshot.snapshot_date.desc()).limit(1)
+        select(WealthSnapshot)
+        .where(WealthSnapshot.user_id == user_id)
+        .order_by(WealthSnapshot.snapshot_date.desc())
+        .limit(1)
     )
     snapshot = snapshot_result.scalar_one_or_none()
 
@@ -38,7 +41,8 @@ async def build_financial_context(db: AsyncSession) -> str:
     lines.append(f"\n## 当月数据 ({current_month})")
 
     income_result = await db.execute(
-        select(MonthlyIncome).where(MonthlyIncome.year_month == current_month)
+        select(MonthlyIncome)
+        .where(MonthlyIncome.year_month == current_month, MonthlyIncome.user_id == user_id)
     )
     income_items = list(income_result.scalars().all())
     total_income = sum(item.amount for item in income_items)
@@ -52,7 +56,8 @@ async def build_financial_context(db: AsyncSession) -> str:
         lines.append("当月暂无收入数据")
 
     expense_result = await db.execute(
-        select(MonthlyExpense).where(MonthlyExpense.year_month == current_month)
+        select(MonthlyExpense)
+        .where(MonthlyExpense.year_month == current_month, MonthlyExpense.user_id == user_id)
     )
     expense_items = list(expense_result.scalars().all())
     total_expense = sum(item.amount for item in expense_items)
@@ -74,7 +79,10 @@ async def build_financial_context(db: AsyncSession) -> str:
 
     # 4. Historical trend (last 6 snapshots)
     trend_result = await db.execute(
-        select(WealthSnapshot).order_by(WealthSnapshot.snapshot_date.desc()).limit(6)
+        select(WealthSnapshot)
+        .where(WealthSnapshot.user_id == user_id)
+        .order_by(WealthSnapshot.snapshot_date.desc())
+        .limit(6)
     )
     snapshots = list(trend_result.scalars().all())
 

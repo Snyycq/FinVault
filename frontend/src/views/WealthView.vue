@@ -2,37 +2,54 @@
   <div class="wealth-view">
     <div class="header">
       <h2>资产管理</h2>
-      <n-button type="primary" @click="openCreateForm">新建快照</n-button>
+      <n-button type="primary" @click="showForm = true">新建快照</n-button>
     </div>
 
     <n-spin :show="wealthStore.loading">
-      <n-empty v-if="wealthStore.snapshots.length === 0" description="暂无数据，点击右上角创建第一个财富快照" />
+      <n-card v-if="wealthStore.snapshots.length > 0">
+        <n-tabs v-model:value="activeSnapshot" type="line" animated>
+          <n-tab-pane
+            v-for="snapshot in wealthStore.snapshots"
+            :key="snapshot.id"
+            :name="snapshot.id"
+            :tab="snapshot.snapshot_date"
+          >
+            <div class="snapshot-header">
+              <span class="total-wealth">总资产: ¥{{ formatNumber(snapshot.total_wealth) }}</span>
+              <div class="snapshot-actions">
+                <n-button size="small" type="primary" text @click="openEditForm(snapshot)">编辑</n-button>
+                <n-popconfirm @positive-click="handleDelete(snapshot.id)">
+                  <template #trigger>
+                    <n-button size="small" type="error" text>删除</n-button>
+                  </template>
+                  确定删除这个快照？
+                </n-popconfirm>
+              </div>
+            </div>
 
-      <n-card v-for="snapshot in wealthStore.snapshots" :key="snapshot.id" style="margin-bottom: 16px">
-        <template #header>
-          <span>{{ snapshot.snapshot_date }}</span>
-          <span style="margin-left: 12px; color: #18a058; font-weight: bold">
-            ¥{{ formatNumber(snapshot.total_wealth) }}
-          </span>
-        </template>
-        <template #header-extra>
-          <n-button size="small" type="primary" text @click="openEditForm(snapshot)" style="margin-right: 8px">
-            编辑
-          </n-button>
-          <n-popconfirm @positive-click="handleDelete(snapshot.id)">
-            <template #trigger>
-              <n-button size="small" type="error" text>删除</n-button>
-            </template>
-            确定删除这个快照？
-          </n-popconfirm>
-        </template>
-        <n-data-table
-          :columns="assetColumns"
-          :data="snapshot.asset_items"
-          :bordered="false"
-          size="small"
-        />
+            <div v-for="(item, index) in snapshot.asset_items" :key="index" class="item-row">
+              <n-select
+                :value="item.category"
+                :options="assetCategoryOptions"
+                placeholder="选择分类"
+                style="flex: 1"
+                disabled
+              />
+              <n-input-number
+                :value="item.amount"
+                placeholder="金额"
+                :step="1000"
+                style="flex: 1"
+                disabled
+              />
+            </div>
+
+            <div class="tab-total">资产合计: ¥{{ formatNumber(snapshot.total_wealth) }}</div>
+          </n-tab-pane>
+        </n-tabs>
       </n-card>
+
+      <n-empty v-else description="暂无数据，点击右上角创建第一个财富快照" />
     </n-spin>
 
     <n-modal v-model:show="showForm" :title="isEditing ? '编辑财富快照' : '新建财富快照'" preset="card" style="max-width: 600px">
@@ -47,23 +64,26 @@
 
         <n-form-item label="资产明细">
           <div style="width: 100%">
-            <div v-for="(item, index) in formData.asset_items" :key="index" class="asset-row">
+            <div v-for="(item, index) in formData.asset_items" :key="index" class="item-row">
               <n-select
                 v-model:value="item.category"
                 :options="assetCategoryOptions"
-                placeholder="分类"
-                style="width: 120px"
+                placeholder="选择分类"
+                style="flex: 1"
+                @update:value="(val: string) => handleCategoryChange(index, val)"
               />
-              <n-input v-model:value="item.name" placeholder="名称" style="flex: 1; margin: 0 8px" />
               <n-input-number
                 v-model:value="item.amount"
                 placeholder="金额"
                 :step="1000"
-                style="width: 150px"
+                style="flex: 1"
               />
               <n-button size="small" type="error" text @click="removeAsset(index)">删除</n-button>
             </div>
-            <n-button size="small" dashed @click="addAsset" style="margin-top: 8px">+ 添加资产</n-button>
+            <div style="display: flex; gap: 8px; margin-top: 12px">
+              <n-button dashed @click="addAsset">+ 添加资产</n-button>
+              <n-button dashed @click="showCategoryManager = true">管理分类</n-button>
+            </div>
           </div>
         </n-form-item>
 
@@ -76,11 +96,26 @@
         </div>
       </n-form>
     </n-modal>
+
+    <!-- 分类管理弹窗 -->
+    <n-modal v-model:show="showCategoryManager" title="管理资产分类" preset="card" style="max-width: 500px">
+      <div v-for="(label, code) in localCategories" :key="code" class="category-item">
+        <span>{{ label }}</span>
+        <n-button size="small" type="error" text @click="handleDeleteCategory(code as string)">删除</n-button>
+      </div>
+
+      <n-divider />
+
+      <div class="add-category-form">
+        <n-input v-model:value="newCategoryName" placeholder="输入分类名称（如: 债券）" style="flex: 1; margin-right: 8px" />
+        <n-button type="primary" @click="handleAddCategory">添加</n-button>
+      </div>
+    </n-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useMessage } from 'naive-ui'
 import { useWealthStore } from '@/stores/wealth'
 import { ASSET_CATEGORIES } from '@/utils/constants'
@@ -88,34 +123,43 @@ import { ASSET_CATEGORIES } from '@/utils/constants'
 const wealthStore = useWealthStore()
 const message = useMessage()
 const showForm = ref(false)
+const showCategoryManager = ref(false)
 const submitting = ref(false)
 const isEditing = ref(false)
 const editingId = ref<number | null>(null)
+const activeSnapshot = ref<number | null>(null)
 
-const assetCategoryOptions = Object.entries(ASSET_CATEGORIES).map(([value, label]) => ({
-  label,
-  value,
-}))
+// 本地分类管理
+const STORAGE_KEY = 'finvault_asset_categories'
+const localCategories = ref<Record<string, string>>(loadCategories())
+
+function loadCategories(): Record<string, string> {
+  const saved = localStorage.getItem(STORAGE_KEY)
+  if (saved) {
+    return JSON.parse(saved)
+  }
+  return { ...ASSET_CATEGORIES }
+}
+
+function saveCategories() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(localCategories.value))
+}
+
+const newCategoryName = ref('')
+
+const assetCategoryOptions = computed(() =>
+  Object.entries(localCategories.value).map(([value, label]) => ({ label, value }))
+)
 
 const formData = ref({
   snapshot_date: Date.now(),
   notes: '',
-  asset_items: [{ category: 'deposit', name: '', amount: 0 }],
+  asset_items: [{ category: 'deposit', name: '存款', amount: 0 }],
 })
 
 const rules = {
   snapshot_date: { required: true, message: '请选择日期', trigger: 'change' },
 }
-
-const assetColumns = [
-  { title: '分类', key: 'category', render: (row: any) => ASSET_CATEGORIES[row.category] || row.category },
-  { title: '名称', key: 'name' },
-  {
-    title: '金额',
-    key: 'amount',
-    render: (row: any) => `¥${row.amount.toLocaleString()}`,
-  },
-]
 
 const totalAmount = computed(() =>
   formData.value.asset_items.reduce((sum, item) => sum + (item.amount || 0), 0)
@@ -125,8 +169,12 @@ function formatNumber(num: number) {
   return num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 
+function handleCategoryChange(index: number, category: string) {
+  formData.value.asset_items[index].name = localCategories.value[category] || category
+}
+
 function addAsset() {
-  formData.value.asset_items.push({ category: 'deposit', name: '', amount: 0 })
+  formData.value.asset_items.push({ category: 'deposit', name: '存款', amount: 0 })
 }
 
 function removeAsset(index: number) {
@@ -139,7 +187,7 @@ function openCreateForm() {
   formData.value = {
     snapshot_date: Date.now(),
     notes: '',
-    asset_items: [{ category: 'deposit', name: '', amount: 0 }],
+    asset_items: [{ category: 'deposit', name: '存款', amount: 0 }],
   }
   showForm.value = true
 }
@@ -158,6 +206,30 @@ function openEditForm(snapshot: any) {
     })),
   }
   showForm.value = true
+}
+
+function generateCategoryCode(name: string): string {
+  const timestamp = Date.now().toString(36)
+  const random = Math.random().toString(36).substring(2, 6)
+  return `${name.substring(0, 10)}_${timestamp}${random}`
+}
+
+function handleAddCategory() {
+  if (!newCategoryName.value.trim()) {
+    message.warning('请输入分类名称')
+    return
+  }
+  const code = generateCategoryCode(newCategoryName.value.trim())
+  localCategories.value[code] = newCategoryName.value.trim()
+  saveCategories()
+  newCategoryName.value = ''
+  message.success('添加成功')
+}
+
+function handleDeleteCategory(code: string) {
+  delete localCategories.value[code]
+  saveCategories()
+  message.success('删除成功')
 }
 
 async function handleSubmit() {
@@ -206,6 +278,12 @@ async function handleDelete(id: number) {
 onMounted(() => {
   wealthStore.fetch()
 })
+
+watch(() => wealthStore.snapshots, (newSnapshots) => {
+  if (newSnapshots.length > 0 && !activeSnapshot.value) {
+    activeSnapshot.value = newSnapshots[0].id
+  }
+}, { immediate: true })
 </script>
 
 <style scoped>
@@ -213,16 +291,62 @@ onMounted(() => {
   max-width: 900px;
   margin: 0 auto;
 }
+
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
 }
-.asset-row {
+
+.snapshot-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.total-wealth {
+  font-size: 16px;
+  font-weight: 600;
+  color: #18a058;
+}
+
+.snapshot-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.item-row {
   display: flex;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
   gap: 8px;
+}
+
+.tab-total {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #f0f0f0;
+  text-align: right;
+  color: #666;
+  font-weight: 600;
+}
+
+.category-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.category-item:last-child {
+  border-bottom: none;
+}
+
+.add-category-form {
+  display: flex;
+  align-items: center;
 }
 </style>

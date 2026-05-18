@@ -6,24 +6,30 @@ from backend.models.wealth import WealthSnapshot, AssetItem
 from backend.schemas.wealth import WealthSnapshotCreate, WealthSnapshotUpdate
 
 
-async def get_all_snapshots(db: AsyncSession) -> List[WealthSnapshot]:
+async def get_all_snapshots(db: AsyncSession, user_id: int) -> List[WealthSnapshot]:
     result = await db.execute(
-        select(WealthSnapshot).options(selectinload(WealthSnapshot.asset_items)).order_by(WealthSnapshot.snapshot_date.desc())
+        select(WealthSnapshot)
+        .options(selectinload(WealthSnapshot.asset_items))
+        .where(WealthSnapshot.user_id == user_id)
+        .order_by(WealthSnapshot.snapshot_date.desc())
     )
     return list(result.scalars().all())
 
 
-async def get_snapshot_by_id(db: AsyncSession, snapshot_id: int) -> Optional[WealthSnapshot]:
+async def get_snapshot_by_id(db: AsyncSession, snapshot_id: int, user_id: int) -> Optional[WealthSnapshot]:
     result = await db.execute(
-        select(WealthSnapshot).options(selectinload(WealthSnapshot.asset_items)).where(WealthSnapshot.id == snapshot_id)
+        select(WealthSnapshot)
+        .options(selectinload(WealthSnapshot.asset_items))
+        .where(WealthSnapshot.id == snapshot_id, WealthSnapshot.user_id == user_id)
     )
     return result.scalar_one_or_none()
 
 
-async def create_snapshot(db: AsyncSession, data: WealthSnapshotCreate) -> WealthSnapshot:
+async def create_snapshot(db: AsyncSession, data: WealthSnapshotCreate, user_id: int) -> WealthSnapshot:
     total_wealth = sum(item.amount for item in data.asset_items)
 
     snapshot = WealthSnapshot(
+        user_id=user_id,
         snapshot_date=data.snapshot_date.isoformat(),
         total_wealth=total_wealth,
         notes=data.notes,
@@ -48,8 +54,8 @@ async def create_snapshot(db: AsyncSession, data: WealthSnapshotCreate) -> Wealt
     return result.scalar_one()
 
 
-async def update_snapshot(db: AsyncSession, snapshot_id: int, data: WealthSnapshotUpdate) -> Optional[WealthSnapshot]:
-    snapshot = await get_snapshot_by_id(db, snapshot_id)
+async def update_snapshot(db: AsyncSession, snapshot_id: int, data: WealthSnapshotUpdate, user_id: int) -> Optional[WealthSnapshot]:
+    snapshot = await get_snapshot_by_id(db, snapshot_id, user_id)
     if not snapshot:
         return None
 
@@ -81,8 +87,8 @@ async def update_snapshot(db: AsyncSession, snapshot_id: int, data: WealthSnapsh
     return result.scalar_one()
 
 
-async def delete_snapshot(db: AsyncSession, snapshot_id: int) -> bool:
-    snapshot = await get_snapshot_by_id(db, snapshot_id)
+async def delete_snapshot(db: AsyncSession, snapshot_id: int, user_id: int) -> bool:
+    snapshot = await get_snapshot_by_id(db, snapshot_id, user_id)
     if not snapshot:
         return False
 

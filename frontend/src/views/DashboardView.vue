@@ -22,6 +22,9 @@
       <!-- 饼图 -->
       <div class="chart-container" :class="{ 'dark-mode': themeStore.isDark }">
         <div ref="chartRef" style="height: 400px"></div>
+        <div class="update-time" :class="{ 'dark-mode': themeStore.isDark }" v-if="dashboardStore.data?.last_update_time">
+          数据更新于 {{ formatTime(dashboardStore.data.last_update_time) }}
+        </div>
       </div>
     </n-spin>
   </div>
@@ -32,6 +35,7 @@ import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import * as echarts from 'echarts'
 import { useDashboardStore } from '@/stores/dashboard'
 import { useThemeStore } from '@/stores/theme'
+import { ASSET_CATEGORIES } from '@/utils/constants'
 
 const dashboardStore = useDashboardStore()
 const themeStore = useThemeStore()
@@ -41,8 +45,30 @@ let chart: echarts.ECharts | null = null
 
 const activeTab = ref<'wealth' | 'expense'>('wealth')
 
+// 获取资产分类的中文名称
+function getCategoryLabel(category: string, label: string): string {
+  const STORAGE_KEY = 'finvault_asset_categories'
+  const saved = localStorage.getItem(STORAGE_KEY)
+  if (saved) {
+    const localCategories = JSON.parse(saved)
+    if (localCategories[category]) {
+      return localCategories[category]
+    }
+  }
+  return ASSET_CATEGORIES[category] || label
+}
+
 function formatNumber(num: number) {
   return num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+function formatTime(time: string) {
+  const date = new Date(time)
+  const month = date.getMonth() + 1
+  const day = date.getDate()
+  const hours = date.getHours().toString().padStart(2, '0')
+  const minutes = date.getMinutes().toString().padStart(2, '0')
+  return `${month}月${day}日 ${hours}:${minutes}`
 }
 
 function switchTab(tab: 'wealth' | 'expense') {
@@ -73,7 +99,7 @@ function updateChart() {
         type: 'pie',
         radius: ['45%', '70%'],
         data: data.asset_composition.map(item => ({
-          name: item.label,
+          name: getCategoryLabel(item.category, item.label),
           value: item.total,
         })),
         label: { formatter: '{b}\n¥{c}', fontSize: 13, color: textColor },
@@ -197,5 +223,16 @@ watch(() => dashboardStore.data, () => {
 
 .chart-container.dark-mode {
   background: #2a2a2a;
+}
+
+.update-time {
+  text-align: center;
+  font-size: 12px;
+  color: #999;
+  margin-top: 8px;
+}
+
+.update-time.dark-mode {
+  color: #a0a0a0;
 }
 </style>

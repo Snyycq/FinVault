@@ -52,12 +52,12 @@ async def migrate_v2(conn: AsyncConnection):
 
     for code, name, sort_order in income_categories:
         await conn.execute(text("""
-            INSERT OR IGNORE INTO categories (code, name, type, sort_order)
-            VALUES (:code, :name, 'income', :sort_order)
+            INSERT OR IGNORE INTO categories (code, name, type, sort_order, is_active)
+            VALUES (:code, :name, 'income', :sort_order, 1)
         """), {"code": code, "name": name, "sort_order": sort_order})
 
     for code, name, sort_order in expense_categories:
         await conn.execute(text("""
-            INSERT OR IGNORE INTO categories (code, name, type, sort_order)
-            VALUES (:code, :name, 'expense', :sort_order)
+            INSERT OR IGNORE INTO categories (code, name, type, sort_order, is_active)
+            VALUES (:code, :name, 'expense', :sort_order, 1)
         """), {"code": code, "name": name, "sort_order": sort_order})

@@ -26,7 +26,15 @@
         :value="activeKey"
         @update:value="handleMenuClick"
         class="menu"
+        style="flex: 1"
       />
+      <div v-if="authStore.user" class="user-info" :class="{ collapsed }">
+        <template v-if="!collapsed">
+          <span class="username">{{ authStore.user.username }}</span>
+          <n-button text size="small" @click="handleLogout" class="logout-btn">退出</n-button>
+        </template>
+        <n-button v-else text size="small" @click="handleLogout" class="logout-btn">🚪</n-button>
+      </div>
     </n-layout-sider>
     <n-layout>
       <n-layout-content class="content-area" :class="{ 'dark-mode': themeStore.isDark }">
@@ -42,11 +50,13 @@ import { useRouter, useRoute } from 'vue-router'
 import { NIcon } from 'naive-ui'
 import type { MenuOption } from 'naive-ui'
 import { useThemeStore } from '@/stores/theme'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
 const route = useRoute()
 const collapsed = ref(false)
 const themeStore = useThemeStore()
+const authStore = useAuthStore()
 
 const activeKey = computed(() => route.name as string)
 
@@ -64,6 +74,11 @@ const menuOptions: MenuOption[] = [
 
 function handleMenuClick(key: string) {
   router.push({ name: key })
+}
+
+function handleLogout() {
+  authStore.logout()
+  router.push('/login')
 }
 </script>
 
@@ -128,6 +143,33 @@ function handleMenuClick(key: string) {
 
 :deep(.n-layout-sider-trigger) {
   background: rgba(0,0,0,0.2);
+}
+
+.user-info {
+  padding: 12px 16px;
+  border-top: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: rgba(255,255,255,0.7);
+  font-size: 13px;
+}
+
+.user-info.collapsed {
+  justify-content: center;
+  padding: 12px 8px;
+}
+
+.username {
+  font-weight: 500;
+}
+
+.logout-btn {
+  color: rgba(255,255,255,0.5) !important;
+}
+
+.logout-btn:hover {
+  color: #ff6b6b !important;
 }
 
 .content-area {

@@ -1,5 +1,6 @@
 from pydantic import BaseModel
 from typing import List, Optional
+from datetime import datetime
 from backend.schemas.wealth import WealthTrendPoint, AssetCategorySummary
 from backend.schemas.income import IncomeCategorySummary
 from backend.schemas.expense import ExpenseCategorySummary
@@ -20,3 +21,4 @@ class DashboardResponse(BaseModel):
     wealth_trend: List[WealthTrendPoint]
     income_composition: List[IncomeCategorySummary]
     expense_composition: List[ExpenseCategorySummary]
+    last_update_time: Optional[datetime] = None

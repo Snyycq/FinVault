@@ -8,7 +8,8 @@ class WealthSnapshot(Base):
     __tablename__ = "wealth_snapshots"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    snapshot_date = Column(String(10), nullable=False, unique=True)  # YYYY-MM-DD
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    snapshot_date = Column(String(10), nullable=False)  # YYYY-MM-DD
     total_wealth = Column(Float, nullable=False, default=0)
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, server_default=func.now())

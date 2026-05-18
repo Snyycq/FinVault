@@ -17,7 +17,7 @@ const themeStore = useThemeStore()
 
 const theme = computed(() => themeStore.isDark ? darkTheme : null)
 
-const themeOverrides: GlobalThemeOverrides = {
+const themeOverrides = computed<GlobalThemeOverrides>(() => ({
   common: {
     primaryColor: '#18a058',
     primaryColorHover: '#36ad6a',
@@ -29,7 +29,7 @@ const themeOverrides: GlobalThemeOverrides = {
   Tag: {
     color: themeStore.isDark ? '#2a2a2a' : undefined,
   },
-}
+}))
 
 watchEffect(() => {
   document.body.style.backgroundColor = themeStore.isDark ? '#1e1e1e' : '#f5f5f5'
